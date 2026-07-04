@@ -2,13 +2,17 @@
 rate_limiter.py -- Sliding-window request counting backed by DynamoDB: caps
 how many requests a client (by API key and/or source IP) may make per
 window, plus a separate, stricter cap on exact-duplicate prompts.
+
+Set LOCAL_MODE=true to run this against an in-memory dict instead of a real
+DynamoDB table -- the same sliding-window logic as course/01-rate-limiting,
+just wired into the production check()/check_repetitive() interface, so the
+whole gateway can run on a laptop with no AWS account at all.
 """
 import hashlib
 import os
 import time
 
-import boto3
-from botocore.exceptions import ClientError
+_LOCAL_MODE = os.environ.get("LOCAL_MODE", "false").strip().lower() in ("1", "true", "yes")
 
 _TABLE_NAME = os.environ.get("RATE_LIMIT_TABLE", "GatewayRateLimits")
 _LIMIT = int(os.environ.get("RATE_LIMIT_MAX_REQUESTS", "5"))
@@ -26,8 +30,16 @@ _WINDOW_SECONDS = int(os.environ.get("RATE_LIMIT_WINDOW_SECONDS", "60"))
 # scraping/model-extraction scripting than of normal, varied human usage.
 _DUPLICATE_PROMPT_LIMIT = int(os.environ.get("RATE_LIMIT_MAX_DUPLICATE_PROMPTS", "3"))
 
-_dynamodb = boto3.resource("dynamodb")
-_table = _dynamodb.Table(_TABLE_NAME)
+if _LOCAL_MODE:
+    # {client_id: [request_ts_ms, ...]} -- same in-memory notebook shape as
+    # course/01-rate-limiting's mini_rate_limiter.py, just per-process here.
+    _local_history = {}
+else:
+    import boto3
+    from botocore.exceptions import ClientError
+
+    _dynamodb = boto3.resource("dynamodb")
+    _table = _dynamodb.Table(_TABLE_NAME)
 
 
 def _source_ip_client_id(event):
@@ -38,12 +50,34 @@ def _source_ip_client_id(event):
     return "ip:" + hashlib.sha256(source_ip.encode()).hexdigest()
 
 
+def _check_window_local(client_id, limit):
+    """LOCAL_MODE version of _check_window: the identical sliding-window
+    algorithm, against the in-memory `_local_history` dict instead of
+    DynamoDB. No network call, no AWS account, no failure mode to fail
+    open on -- same idea as course/01-rate-limiting's allow_request().
+    """
+    now_ms = int(time.time() * 1000)
+    window_start_ms = now_ms - _WINDOW_SECONDS * 1000
+
+    timestamps = _local_history.setdefault(client_id, [])
+    timestamps[:] = [t for t in timestamps if t >= window_start_ms]
+
+    if len(timestamps) >= limit:
+        return False, _WINDOW_SECONDS
+
+    timestamps.append(now_ms)
+    return True, 0
+
+
 def _check_window(client_id, limit):
     """One exact-sliding-window check for a single (client_id, limit) pair.
     Returns (allowed: bool, retry_after_seconds: int). Fails open on
     DynamoDB errors per architecture.md §6.1 -- a DynamoDB outage should not
     become an availability outage for the gateway.
     """
+    if _LOCAL_MODE:
+        return _check_window_local(client_id, limit)
+
     now_ms = int(time.time() * 1000)
     window_start_ms = now_ms - _WINDOW_SECONDS * 1000
 

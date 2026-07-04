@@ -16,9 +16,11 @@ mkdir -p "$OUTPUT_DIR"
 pandoc "$MANUSCRIPT_DIR"/*.md \
   --pdf-engine=weasyprint \
   --resource-path="$MANUSCRIPT_DIR:$MANUSCRIPT_DIR/images" \
-  --highlight-style=tango \
+  --syntax-highlighting=tango \
+  --css="$REPO_ROOT/build/style.css" \
   --metadata title="AI Security for Developers" \
-  --metadata author="Anil Kumar" \
+  --metadata subtitle="Building Secure LLM Applications from Scratch" \
+  --metadata author="Anil Kumar  ·  anilkumar880@gmail.com" \
   --toc \
   --toc-depth=1 \
   -o "$OUTPUT_FILE"

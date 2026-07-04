@@ -1,0 +1,232 @@
+/* ---------------------------------------------------------------------
+   AI Security for Developers -- print stylesheet (pandoc + weasyprint)
+   Palette: deep navy / teal accent, warm amber for callouts.
+--------------------------------------------------------------------- */
+
+@page {
+  size: letter;
+  margin: 2.4cm 2.1cm 2.6cm 2.1cm;
+
+  @top-center {
+    content: string(chaptertitle);
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8.5pt;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6b7785;
+  }
+  @bottom-center {
+    content: counter(page);
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 9pt;
+    color: #6b7785;
+  }
+}
+
+@page :first {
+  margin: 0;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 11pt;
+  line-height: 1.55;
+  color: #1c2430;
+}
+
+/* ---------------- Cover page (pandoc's title-block-header) ---------------- */
+header#title-block-header {
+  min-height: 100vh;
+  margin: 0;
+  padding: 5cm 3cm 3cm 3cm;
+  background: linear-gradient(155deg, #0b1f3a 0%, #123a5e 55%, #0e7490 100%);
+  color: #f4f8fb;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  page-break-after: always;
+}
+header#title-block-header::before {
+  content: "A hands-on, code-first guide";
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 12pt;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #7fd8e8;
+  margin-bottom: 0.6cm;
+}
+header#title-block-header h1.title {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 34pt;
+  line-height: 1.15;
+  color: #ffffff;
+  margin: 0 0 0.4cm 0;
+  border: none;
+  padding: 0;
+  page-break-before: avoid;
+  string-set: none;
+}
+header#title-block-header p.subtitle {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 15pt;
+  color: #cfe8f2;
+  margin: 0 0 2cm 0;
+  font-weight: 300;
+}
+header#title-block-header p.author {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 12pt;
+  color: #eaf4f8;
+  border-top: 1px solid rgba(255,255,255,0.35);
+  padding-top: 0.5cm;
+}
+
+/* ---------------- Headings ---------------- */
+h1 {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 22pt;
+  color: #0b2a4a;
+  border-bottom: 3px solid #0e7490;
+  padding-bottom: 0.25cm;
+  margin-top: 0;
+  margin-bottom: 0.6cm;
+  string-set: chaptertitle content();
+  page-break-before: always;
+}
+h2 {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 15pt;
+  color: #0e5178;
+  margin-top: 1.1cm;
+  margin-bottom: 0.35cm;
+  padding-left: 0.3cm;
+  border-left: 5px solid #0e7490;
+}
+
+h3 {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 12.5pt;
+  color: #14425e;
+  margin-top: 0.8cm;
+}
+
+p { margin: 0 0 0.5cm 0; text-align: left; }
+
+a { color: #0e7490; }
+
+strong { color: #0b2a4a; }
+
+/* ---------------- Lists ---------------- */
+ul, ol { margin: 0 0 0.5cm 0; padding-left: 1.1cm; }
+li { margin-bottom: 0.18cm; }
+
+/* ---------------- Tables ---------------- */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.4cm 0 0.6cm 0;
+  font-size: 9.5pt;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+th {
+  background: #0b2a4a;
+  color: #ffffff;
+  text-align: left;
+  padding: 0.22cm 0.3cm;
+  font-weight: 600;
+}
+td {
+  padding: 0.2cm 0.3cm;
+  border-bottom: 1px solid #dbe3ea;
+  vertical-align: top;
+}
+tr:nth-child(even) td { background: #f3f7fa; }
+
+/* ---------------- Code ---------------- */
+code {
+  font-family: "DejaVu Sans Mono", "Courier New", monospace;
+  font-size: 9pt;
+  background: #eef2f5;
+  padding: 0.02cm 0.1cm;
+  border-radius: 2px;
+  color: #0b2a4a;
+}
+pre {
+  background: #0b1f2e;
+  color: #e8eef2;
+  padding: 0.35cm 0.4cm;
+  border-radius: 6px;
+  border-left: 4px solid #0e7490;
+  font-size: 8.7pt;
+  line-height: 1.45;
+  overflow-x: auto;
+  margin: 0.3cm 0 0.6cm 0;
+}
+pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+
+/* pandoc's syntax highlighting spans live inside <pre><code> - keep them readable on the dark background */
+pre code span.co { color: #7fa6b8; font-style: italic; }  /* comments */
+pre code span.st { color: #9fd8a0; }                       /* strings */
+pre code span.kw { color: #7fd8e8; font-weight: bold; }    /* keywords */
+pre code span.dv, pre code span.bn, pre code span.fl { color: #f2c185; } /* numbers */
+pre code span.op { color: #e8eef2; }
+pre code span.fu { color: #cdb8f0; }                       /* function names */
+pre code span.va { color: #e8eef2; }
+
+/* ---------------- Blockquotes (used sparingly for emphasis) ---------------- */
+blockquote {
+  border-left: 4px solid #d99a1b;
+  background: #fdf6e8;
+  margin: 0.4cm 0 0.6cm 0;
+  padding: 0.3cm 0.5cm;
+  color: #5a4419;
+}
+
+/* ---------------- Images / figures ---------------- */
+img {
+  max-width: 100%;
+  display: block;
+  margin: 0.4cm auto;
+}
+figcaption, img + em {
+  display: block;
+  text-align: center;
+  font-size: 9pt;
+  color: #5c6b7a;
+  font-style: italic;
+  margin-top: 0.15cm;
+}
+
+/* ---------------- Table of contents ---------------- */
+nav#TOC {
+  page-break-after: always;
+}
+nav#TOC > ul {
+  list-style: none;
+  padding-left: 0;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+nav#TOC > ul > li {
+  margin-bottom: 0.35cm;
+  font-size: 12pt;
+}
+nav#TOC a {
+  color: #0b2a4a;
+  text-decoration: none;
+}
+nav#TOC::before {
+  content: "Contents";
+  display: block;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 22pt;
+  color: #0b2a4a;
+  border-bottom: 3px solid #0e7490;
+  padding-bottom: 0.25cm;
+  margin-bottom: 0.7cm;
+}

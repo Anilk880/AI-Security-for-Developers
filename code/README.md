@@ -23,21 +23,21 @@ code/
 
 | Folder | What it is |
 |---|---|
-| `code/course/00-setup` | Confirm your environment works |
-| `code/course/01-rate-limiting` | Stop request floods |
-| `code/course/02-prompt-injection` | Catch AI-manipulation phrases |
-| `code/course/03-secrets-detection` | Catch leaked passwords/API keys |
-| `code/course/04-pii-redaction` | Black out personal information |
-| `code/course/05-evasion-resistant-scanning` | Stop attackers hiding text from the checks above |
-| `code/course/06-cost-dos-guard` | Stop oversized, expensive requests |
-| `code/course/07-safe-audit-logging` | Log what happened without logging secrets |
-| `code/course/08-supply-chain-guard` | Catch a risky third-party import before it ships |
-| `code/course/09-agent-tool-guardrails` | Safely let an AI take real-world actions |
-| `code/course/10-capstone-mini-gateway` | Wire everything together into one gateway |
-| `code/production/src` | The same guards, production-style (AWS Lambda + DynamoDB) |
-| `code/production/scripts` | Supply-chain dependency checker (CI-ready) |
-| `code/production/webapp` | A small local chat widget for manually testing the gateway |
-| `code/production/tests` | Full test suite for the production reference implementation |
+| `course/00-setup` | Confirm your environment works |
+| `course/01-rate-limiting` | Stop request floods |
+| `course/02-prompt-injection` | Catch AI-manipulation phrases |
+| `course/03-secrets-detection` | Catch leaked passwords/API keys |
+| `course/04-pii-redaction` | Black out personal information |
+| `course/05-evasion-resistant-scanning` | Stop attackers hiding text from the checks above |
+| `course/06-cost-dos-guard` | Stop oversized, expensive requests |
+| `course/07-safe-audit-logging` | Log what happened without logging secrets |
+| `course/08-supply-chain-guard` | Catch a risky third-party import before it ships |
+| `course/09-agent-tool-guardrails` | Safely let an AI take real-world actions |
+| `course/10-capstone-mini-gateway` | Wire everything together into one gateway |
+| `production/src` | The same guards, production-style (AWS Lambda + DynamoDB) |
+| `production/scripts` | Supply-chain dependency checker (CI-ready) |
+| `production/webapp` | A small local chat widget for manually testing the gateway |
+| `production/tests` | Full test suite for the production reference implementation |
 
 ## Quickstart — beginner track (no cloud account needed)
 
@@ -67,7 +67,7 @@ deployment walkthrough.
 
 ## License
 
-The code in this repository is licensed under the [MIT License](LICENSE) —
+The code in this repository is licensed under the [MIT License](../LICENSE) —
 use it, modify it, ship it, no attribution required (though it's always
 appreciated).
 

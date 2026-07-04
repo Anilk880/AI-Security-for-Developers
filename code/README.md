@@ -63,8 +63,10 @@ python3 -m pytest -v tests/
 
 The only real network call anywhere in this repo is the actual HTTPS
 request to OpenAI once you provide your own `OPENAI_API_KEY`. See
-`webapp/README.md` for the browser-based chat widget, and the book's Part 3
-for the full walkthrough.
+[`production/README.md`](production/README.md) for how to set that key and
+run the gateway directly (no browser needed), or
+[`production/webapp/README.md`](production/webapp/README.md) for the
+browser-based chat widget, and the book's Part 3 for the full walkthrough.
 
 ## License
 

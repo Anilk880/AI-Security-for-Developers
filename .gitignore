@@ -1,0 +1,17 @@
+# The book manuscript is the product being sold — never push it publicly.
+manuscript/
+
+# Generated PDF build output
+build/output/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Secrets / environment
+.env
+.secrets/
+*.env

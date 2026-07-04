@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Acme Co. — Support</title>
+<link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<main class="demo-page">
+  <h1>Acme Co.</h1>
+  <p>This is a stand-in for a normal client website. The chat widget in the
+     bottom-right corner is what's being manually tested — every message you
+     send goes through the gateway before (or instead
+     of) reaching the AI assistant.</p>
+</main>
+
+<div id="chat-bubble" class="chat-bubble">💬</div>
+
+<div id="chat-window" class="chat-window hidden">
+  <div class="chat-header">
+    <span>AI Security Gateway</span>
+    <button id="chat-close">×</button>
+  </div>
+  <div id="chat-messages" class="chat-messages"></div>
+  <form id="chat-form" class="chat-form">
+    <input id="chat-input" type="text" placeholder="Type a message…" autocomplete="off" />
+    <button type="submit">Send</button>
+  </form>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

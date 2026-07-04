@@ -1,0 +1,145 @@
+* { box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  margin: 0;
+  background: #f4f5f7;
+  color: #1a1a1a;
+}
+
+.demo-page {
+  max-width: 640px;
+  margin: 60px auto;
+  padding: 0 24px;
+}
+
+.demo-page h1 { margin-bottom: 8px; }
+.demo-page p { color: #555; line-height: 1.5; }
+
+.chat-bubble {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #2c3e50;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  z-index: 1000;
+}
+
+.chat-window {
+  position: fixed;
+  bottom: 92px;
+  right: 24px;
+  width: 360px;
+  height: 520px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 1000;
+}
+
+.chat-window.hidden { display: none; }
+
+.chat-header {
+  background: #2c3e50;
+  color: white;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+}
+
+.chat-header button {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 20px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.chat-messages {
+  flex: 1;
+  padding: 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.msg {
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.msg.user {
+  align-self: flex-end;
+  background: #2c3e50;
+  color: white;
+}
+
+.msg.bot {
+  align-self: flex-start;
+  background: #eceff1;
+  color: #1a1a1a;
+}
+
+.msg.blocked {
+  align-self: flex-start;
+  background: #fdecea;
+  color: #8a1f11;
+  border: 1px solid #f5c6cb;
+}
+
+.msg.system {
+  align-self: center;
+  background: transparent;
+  color: #888;
+  font-size: 12px;
+}
+
+.msg .badge {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #555;
+}
+
+.chat-form {
+  display: flex;
+  border-top: 1px solid #e0e0e0;
+}
+
+.chat-form input {
+  flex: 1;
+  border: none;
+  padding: 12px;
+  font-size: 14px;
+  outline: none;
+}
+
+.chat-form button {
+  border: none;
+  background: #2c3e50;
+  color: white;
+  padding: 0 18px;
+  cursor: pointer;
+  font-size: 14px;
+}

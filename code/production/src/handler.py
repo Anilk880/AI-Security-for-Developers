@@ -1,12 +1,13 @@
 """
-handler.py -- The AWS Lambda entry point and main pipeline: authenticates
+handler.py -- The gateway's main entry point and pipeline: authenticates
 the caller, then runs every guard (rate limiting, prompt-injection,
 secrets, PII redaction, cost) on the inbound message, calls the AI model,
 scans its reply too, and returns the final response.
 
-Set LOCAL_MODE=true (plus GATEWAY_SHARED_SECRET, OPENAI_API_KEY -- see
-openai_client.py and rate_limiter.py) to run this exact function on a plain
-laptop, no AWS account needed: no Secrets Manager, no DynamoDB, no Lambda.
+Runs anywhere Python does -- no cloud account needed. The event/context
+argument shape is deliberately generic (a plain dict in, a plain dict out)
+so it can be wired into a local HTTP server (see webapp/app.py), a
+container, or a serverless function equally easily.
 """
 import hmac
 import json
@@ -21,31 +22,17 @@ import prompt_guard
 import rate_limiter
 import secrets_guard
 
-_LOCAL_MODE = os.environ.get("LOCAL_MODE", "false").strip().lower() in ("1", "true", "yes")
-
-_GATEWAY_SECRET_ID = os.environ.get("GATEWAY_SECRET_ID", "gateway/shared-secret")
 _MAX_REQUEST_BYTES = int(os.environ.get("MAX_REQUEST_BYTES", "16384"))
 _gateway_secret_cache = None
 
-if not _LOCAL_MODE:
-    import boto3
-
-    _secrets_client = boto3.client("secretsmanager")
-
 
 def _get_gateway_secret():
-    """Fetches the shared gateway secret, caching it on the execution
-    context so only the first request per warm Lambda instance pays for the
-    network call. In LOCAL_MODE, reads GATEWAY_SHARED_SECRET directly
-    instead of calling Secrets Manager at all.
+    """Reads the shared gateway secret from the GATEWAY_SHARED_SECRET
+    environment variable, caching it so the lookup only happens once.
     """
     global _gateway_secret_cache
     if _gateway_secret_cache is None:
-        if _LOCAL_MODE:
-            _gateway_secret_cache = os.environ["GATEWAY_SHARED_SECRET"].strip()
-        else:
-            secret = _secrets_client.get_secret_value(SecretId=_GATEWAY_SECRET_ID)["SecretString"]
-            _gateway_secret_cache = secret.strip()
+        _gateway_secret_cache = os.environ["GATEWAY_SHARED_SECRET"].strip()
     return _gateway_secret_cache
 
 

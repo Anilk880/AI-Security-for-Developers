@@ -1,20 +1,20 @@
 """
-rate_limiter.py -- Sliding-window request counting backed by DynamoDB: caps
-how many requests a client (by API key and/or source IP) may make per
-window, plus a separate, stricter cap on exact-duplicate prompts.
+rate_limiter.py -- Sliding-window request counting: caps how many requests a
+client (by API key and/or source IP) may make per window, plus a separate,
+stricter cap on exact-duplicate prompts. Runs entirely in process memory --
+no external database, no cloud account needed.
 
-Set LOCAL_MODE=true to run this against an in-memory dict instead of a real
-DynamoDB table -- the same sliding-window logic as course/01-rate-limiting,
-just wired into the production check()/check_repetitive() interface, so the
-whole gateway can run on a laptop with no AWS account at all.
+Tradeoff worth knowing: this only limits requests seen by *this* running
+process. If you ever ran multiple instances of the gateway behind a load
+balancer, each instance would keep its own separate count -- you'd want a
+shared store (a database, a cache server) instead. For a single running
+gateway, which is this book's scope, in-memory is simpler and has zero
+external dependencies.
 """
 import hashlib
 import os
 import time
 
-_LOCAL_MODE = os.environ.get("LOCAL_MODE", "false").strip().lower() in ("1", "true", "yes")
-
-_TABLE_NAME = os.environ.get("RATE_LIMIT_TABLE", "GatewayRateLimits")
 _LIMIT = int(os.environ.get("RATE_LIMIT_MAX_REQUESTS", "5"))
 # Phase 6.5: a separate, higher ceiling for the IP dimension than the
 # per-client_id limit above -- several distinct, legitimately-registered
@@ -30,16 +30,10 @@ _WINDOW_SECONDS = int(os.environ.get("RATE_LIMIT_WINDOW_SECONDS", "60"))
 # scraping/model-extraction scripting than of normal, varied human usage.
 _DUPLICATE_PROMPT_LIMIT = int(os.environ.get("RATE_LIMIT_MAX_DUPLICATE_PROMPTS", "3"))
 
-if _LOCAL_MODE:
-    # {client_id: [request_ts_ms, ...]} -- same in-memory notebook shape as
-    # course/01-rate-limiting's mini_rate_limiter.py, just per-process here.
-    _local_history = {}
-else:
-    import boto3
-    from botocore.exceptions import ClientError
-
-    _dynamodb = boto3.resource("dynamodb")
-    _table = _dynamodb.Table(_TABLE_NAME)
+# {client_id: [request_ts_ms, ...]} -- same in-memory notebook shape as
+# course/01-rate-limiting's mini_rate_limiter.py, just wired into this
+# module's dual-key/duplicate-prompt interface.
+_history = {}
 
 
 def _source_ip_client_id(event):
@@ -50,16 +44,14 @@ def _source_ip_client_id(event):
     return "ip:" + hashlib.sha256(source_ip.encode()).hexdigest()
 
 
-def _check_window_local(client_id, limit):
-    """LOCAL_MODE version of _check_window: the identical sliding-window
-    algorithm, against the in-memory `_local_history` dict instead of
-    DynamoDB. No network call, no AWS account, no failure mode to fail
-    open on -- same idea as course/01-rate-limiting's allow_request().
+def _check_window(client_id, limit):
+    """One exact-sliding-window check for a single (client_id, limit) pair.
+    Returns (allowed: bool, retry_after_seconds: int).
     """
     now_ms = int(time.time() * 1000)
     window_start_ms = now_ms - _WINDOW_SECONDS * 1000
 
-    timestamps = _local_history.setdefault(client_id, [])
+    timestamps = _history.setdefault(client_id, [])
     timestamps[:] = [t for t in timestamps if t >= window_start_ms]
 
     if len(timestamps) >= limit:
@@ -67,43 +59,6 @@ def _check_window_local(client_id, limit):
 
     timestamps.append(now_ms)
     return True, 0
-
-
-def _check_window(client_id, limit):
-    """One exact-sliding-window check for a single (client_id, limit) pair.
-    Returns (allowed: bool, retry_after_seconds: int). Fails open on
-    DynamoDB errors per architecture.md §6.1 -- a DynamoDB outage should not
-    become an availability outage for the gateway.
-    """
-    if _LOCAL_MODE:
-        return _check_window_local(client_id, limit)
-
-    now_ms = int(time.time() * 1000)
-    window_start_ms = now_ms - _WINDOW_SECONDS * 1000
-
-    try:
-        resp = _table.query(
-            KeyConditionExpression="client_id = :cid AND request_ts BETWEEN :start AND :now",
-            ExpressionAttributeValues={
-                ":cid": client_id,
-                ":start": window_start_ms,
-                ":now": now_ms,
-            },
-            Select="COUNT",
-        )
-        if resp["Count"] >= limit:
-            return False, _WINDOW_SECONDS
-
-        _table.put_item(
-            Item={
-                "client_id": client_id,
-                "request_ts": now_ms,
-                "ttl": int(time.time()) + _WINDOW_SECONDS,
-            }
-        )
-        return True, 0
-    except ClientError:
-        return True, 0
 
 
 def check(event):
@@ -150,9 +105,9 @@ def check_repetitive(event, prompt):
     from ordinary volumetric rate limiting (check(), above) and more
     indicative of a scraping/model-extraction script replaying the same
     query than of normal, varied human usage. Reuses the same sliding-window
-    table and mechanism as check(), keyed by client identity PLUS a hash of
-    the prompt's own content, so it only trips on genuinely repeated
-    requests, not on ordinary varied usage from the same client.
+    mechanism as check(), keyed by client identity PLUS a hash of the
+    prompt's own content, so it only trips on genuinely repeated requests,
+    not on ordinary varied usage from the same client.
     """
     prompt_digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:16]
     dup_client_id = f"dup:{_identity(event)}:{prompt_digest}"

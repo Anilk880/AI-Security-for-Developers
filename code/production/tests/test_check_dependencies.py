@@ -25,12 +25,9 @@ def test_flags_a_disallowed_third_party_import(tmp_path):
     assert modules_found == {"requests", "flask"}
 
 
-def test_allows_stdlib_and_boto3_imports(tmp_path):
+def test_allows_stdlib_imports(tmp_path):
     good_file = tmp_path / "good_module.py"
-    good_file.write_text(
-        "import re\nimport boto3\nfrom botocore.exceptions import ClientError\n"
-        "import urllib.request\n"
-    )
+    good_file.write_text("import re\nimport hashlib\nimport urllib.request\n")
 
     disallowed = check_dependencies._find_disallowed_imports(good_file)
     assert disallowed == []

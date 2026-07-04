@@ -16,13 +16,10 @@ import pathlib
 import sys
 
 # Everything genuinely available at runtime without adding a pip dependency:
-# the Python standard library modules the gateway's src/ files actually use,
-# plus boto3/botocore, which ship in the AWS Lambda Python runtime itself
-# and require no deployment package bloat.
+# the Python standard library modules the gateway's src/ files actually use.
+# No cloud SDK needed -- the gateway has zero third-party dependencies.
 _ALLOWED_TOP_LEVEL_MODULES = frozenset({
     "base64",
-    "boto3",
-    "botocore",
     "hashlib",
     "hmac",
     "json",

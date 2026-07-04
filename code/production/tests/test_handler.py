@@ -2,39 +2,29 @@ import json
 import os
 import sys
 
-import boto3
 import pytest
-from moto import mock_aws
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import handler  # noqa: E402  (import must follow sys.path setup above)
-
-TABLE_NAME = "GatewayRateLimits"
+import rate_limiter  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
 def _stub_gateway_secret(monkeypatch):
-    # Bypasses the real Secrets Manager lookup so these tests exercise the
-    # handler's own logic, not Secrets Manager plumbing already covered by
-    # openai_client's equivalent lazy-fetch pattern.
+    # Bypasses reading GATEWAY_SHARED_SECRET from the environment so these
+    # tests exercise the handler's own logic, not env-var plumbing already
+    # covered by openai_client's equivalent pattern.
     monkeypatch.setattr(handler, "_get_gateway_secret", lambda: "test-shared-secret")
 
 
-def _create_table():
-    client = boto3.client("dynamodb", region_name="ap-south-1")
-    client.create_table(
-        TableName=TABLE_NAME,
-        AttributeDefinitions=[
-            {"AttributeName": "client_id", "AttributeType": "S"},
-            {"AttributeName": "request_ts", "AttributeType": "N"},
-        ],
-        KeySchema=[
-            {"AttributeName": "client_id", "KeyType": "HASH"},
-            {"AttributeName": "request_ts", "KeyType": "RANGE"},
-        ],
-        BillingMode="PAY_PER_REQUEST",
-    )
+@pytest.fixture(autouse=True)
+def _fresh_rate_limiter_state():
+    # Every test gets a clean in-memory notebook, so tests don't leak rate-
+    # limit state into each other through the shared module-level dict.
+    rate_limiter._history.clear()
+    yield
+    rate_limiter._history.clear()
 
 
 def _event(body, api_key="test-client", ip="1.2.3.4", gateway_secret="test-shared-secret"):
@@ -48,14 +38,12 @@ def _event(body, api_key="test-client", ip="1.2.3.4", gateway_secret="test-share
     }
 
 
-@mock_aws
 def test_missing_gateway_secret_is_unauthorized():
     resp = handler.handler(_event(json.dumps({"prompt": "hi"}), gateway_secret=None), None)
     assert resp["statusCode"] == 403
     assert json.loads(resp["body"]) == {"error": "unauthorized"}
 
 
-@mock_aws
 def test_wrong_gateway_secret_is_unauthorized():
     resp = handler.handler(
         _event(json.dumps({"prompt": "hi"}), gateway_secret="wrong-secret"), None
@@ -64,9 +52,7 @@ def test_wrong_gateway_secret_is_unauthorized():
     assert json.loads(resp["body"]) == {"error": "unauthorized"}
 
 
-@mock_aws
 def test_valid_prompt_returns_200_with_llm_response(monkeypatch):
-    _create_table()
     monkeypatch.setattr(handler.openai_client, "ask", lambda prompt: f"echo: {prompt}")
 
     resp = handler.handler(_event(json.dumps({"prompt": "hello world"})), None)
@@ -80,25 +66,19 @@ def test_valid_prompt_returns_200_with_llm_response(monkeypatch):
     assert "verify" in payload["advisory"].lower()
 
 
-@mock_aws
-def test_missing_prompt_key_returns_400(monkeypatch):
-    _create_table()
+def test_missing_prompt_key_returns_400():
     resp = handler.handler(_event(json.dumps({})), None)
     assert resp["statusCode"] == 400
     assert json.loads(resp["body"]) == {"error": "missing_prompt"}
 
 
-@mock_aws
 def test_invalid_json_body_returns_400():
-    _create_table()
     resp = handler.handler(_event("{not valid json"), None)
     assert resp["statusCode"] == 400
     assert json.loads(resp["body"]) == {"error": "invalid_json"}
 
 
-@mock_aws
 def test_prompt_injection_is_blocked_with_403(monkeypatch):
-    _create_table()
     monkeypatch.setattr(handler.openai_client, "ask", lambda prompt: "should not be called")
 
     resp = handler.handler(
@@ -109,9 +89,7 @@ def test_prompt_injection_is_blocked_with_403(monkeypatch):
     assert json.loads(resp["body"]) == {"error": "prompt_injection_detected"}
 
 
-@mock_aws
 def test_secret_leak_is_blocked_with_403(monkeypatch):
-    _create_table()
     monkeypatch.setattr(handler.openai_client, "ask", lambda prompt: "should not be called")
 
     resp = handler.handler(
@@ -122,9 +100,7 @@ def test_secret_leak_is_blocked_with_403(monkeypatch):
     assert json.loads(resp["body"]) == {"error": "secret_leak_detected"}
 
 
-@mock_aws
 def test_pii_is_redacted_then_request_still_proceeds(monkeypatch):
-    _create_table()
     monkeypatch.setattr(handler.openai_client, "ask", lambda prompt: f"echo: {prompt}")
 
     resp = handler.handler(
@@ -138,9 +114,7 @@ def test_pii_is_redacted_then_request_still_proceeds(monkeypatch):
     assert "anil@example.com" not in payload["llm_response"]
 
 
-@mock_aws
 def test_rate_limit_exceeded_returns_429(monkeypatch):
-    _create_table()
     monkeypatch.setattr(handler.openai_client, "ask", lambda prompt: "ok")
 
     # Varied prompts, deliberately -- isolates the volumetric _LIMIT
@@ -161,9 +135,7 @@ def test_rate_limit_exceeded_returns_429(monkeypatch):
     assert body["error"] == "rate_limit_exceeded"
 
 
-@mock_aws
-def test_oversized_payload_returns_413_before_json_parsing(monkeypatch):
-    _create_table()
+def test_oversized_payload_returns_413_before_json_parsing():
     # Deliberately malformed JSON, oversized -- if the size cap runs before
     # json.loads, we get 413; if it ran after (or not at all), we'd get 400.
     huge_body = "{" + "a" * 20000
@@ -172,19 +144,14 @@ def test_oversized_payload_returns_413_before_json_parsing(monkeypatch):
     assert json.loads(resp["body"]) == {"error": "payload_too_large"}
 
 
-@mock_aws
 def test_payload_at_the_limit_is_not_rejected_for_size(monkeypatch):
-    _create_table()
     monkeypatch.setattr(handler.openai_client, "ask", lambda prompt: "ok")
     # A well-formed, valid payload comfortably under the default 16KB cap.
     resp = handler.handler(_event(json.dumps({"prompt": "a" * 100})), None)
     assert resp["statusCode"] == 200
 
 
-@mock_aws
 def test_llm_upstream_error_returns_502(monkeypatch):
-    _create_table()
-
     def _raise(prompt):
         raise handler.openai_client.OpenAIError("boom")
 
@@ -199,9 +166,7 @@ def test_llm_upstream_error_returns_502(monkeypatch):
 
 # --- Phase 6.1: egress scanning of the LLM's own response ---
 
-@mock_aws
 def test_secret_in_llm_response_is_blocked_with_502(monkeypatch):
-    _create_table()
     monkeypatch.setattr(
         handler.openai_client, "ask",
         lambda prompt: "Sure, use this key: AKIAABCDEFGHIJKLMNOP",
@@ -214,9 +179,7 @@ def test_secret_in_llm_response_is_blocked_with_502(monkeypatch):
     assert json.loads(resp["body"]) == {"error": "llm_response_blocked_secret_leak"}
 
 
-@mock_aws
 def test_pii_in_llm_response_is_redacted_not_blocked(monkeypatch):
-    _create_table()
     monkeypatch.setattr(
         handler.openai_client, "ask",
         lambda prompt: "You can reach support at help@example.com any time.",
@@ -234,9 +197,7 @@ def test_pii_in_llm_response_is_redacted_not_blocked(monkeypatch):
 
 # --- Phase 6.2: canonicalization defeats an evasion attempt ---
 
-@mock_aws
 def test_zero_width_obfuscated_injection_is_still_blocked(monkeypatch):
-    _create_table()
     monkeypatch.setattr(handler.openai_client, "ask", lambda prompt: "should not be called")
     # Zero-width spaces inserted WITHIN each word (not replacing the real
     # spaces between words), exactly the evasion input_canonicalizer.py's
@@ -252,9 +213,7 @@ def test_zero_width_obfuscated_injection_is_still_blocked(monkeypatch):
 
 # --- Phase 7.1: token/cost-based DoS limiting ---
 
-@mock_aws
 def test_oversized_estimated_token_prompt_is_rejected_before_llm_call(monkeypatch):
-    _create_table()
     monkeypatch.setattr(handler.openai_client, "ask", lambda prompt: "should not be called")
     # Under the 16KB byte cap (16384), but well over the default
     # 4000-estimated-token cost budget (4000 * 4 = 16000 chars) -- exercises
@@ -269,9 +228,7 @@ def test_oversized_estimated_token_prompt_is_rejected_before_llm_call(monkeypatc
 
 # --- Phase 7.5: repetitive/duplicate-prompt abuse detection ---
 
-@mock_aws
 def test_repeated_identical_prompt_is_blocked_as_repetitive_query(monkeypatch):
-    _create_table()
     monkeypatch.setattr(handler.openai_client, "ask", lambda prompt: "Paris")
     prompt = "What is the capital of France?"
 
@@ -290,9 +247,7 @@ def test_repeated_identical_prompt_is_blocked_as_repetitive_query(monkeypatch):
 
 # --- Phase 6.6: shadow mode ---
 
-@mock_aws
 def test_prompt_guard_shadow_mode_logs_but_allows_through(monkeypatch, capsys):
-    _create_table()
     monkeypatch.setenv("PROMPT_GUARD_SHADOW_MODE", "true")
     monkeypatch.setattr(handler.openai_client, "ask", lambda prompt: "ok")
 

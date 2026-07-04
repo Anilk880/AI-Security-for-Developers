@@ -109,10 +109,8 @@ catch deliberately obfuscated ones.
 
 ## Where this lives in the real project
 
-`production/scripts/check_dependencies.py` — same `ast`-based approach, with two
-additions: (1) the allowlist also includes `boto3`/`botocore` (which ship
-built into the AWS Lambda runtime, so importing them adds no deployment
-weight) and (2) it automatically includes every module already present
+`production/scripts/check_dependencies.py` — same `ast`-based approach,
+with one addition: it automatically includes every module already present
 under `production/src/` as a "local, not third-party" import, so `handler.py`
 importing `prompt_guard` is never flagged as disallowed. Run it for real
 with `python production/scripts/check_dependencies.py` — it's meant to be wired into a

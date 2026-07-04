@@ -134,13 +134,13 @@ real performance and correctness implications.
 
 ## Where this lives in the real project — and what's simplified here
 
-`production/src/handler.py` is the real, deployed version of this pipeline. Differences
-worth knowing about, all deliberate simplifications for this course:
+`production/src/handler.py` is the real, production-style version of this
+pipeline. Differences worth knowing about, all deliberate simplifications
+for this course:
 
 | This capstone | Real project |
 |---|---|
 | `fake_llm_ask` | `production/src/openai_client.py` — a real HTTPS call to OpenAI |
-| in-memory `history` dict | `production/src/rate_limiter.py` — DynamoDB, shared across Lambda instances |
 | single-key rate limiting | dual-key (per-API-key AND per-IP) limiting, plus a separate duplicate-prompt limiter |
 | no gateway-secret / auth check | `production/src/handler.py` verifies an `x-gateway-secret` header with `hmac.compare_digest` first |
 | no request-size cap | `production/src/handler.py` rejects oversized raw payloads before even parsing JSON |
@@ -148,7 +148,7 @@ worth knowing about, all deliberate simplifications for this course:
 | no shadow mode | Topic 7's `is_shadow_mode` lets any check log-only instead of blocking |
 
 You've now rebuilt, piece by piece, essentially the entire real gateway.
-Go re-read `production/src/handler.py` (or `docs/code-guide.md`) once more — it should
-now read as "the same thing I just built, deployed to AWS," not as
-unfamiliar code.
+Go re-read `production/src/handler.py` once more — it should now read as
+"the same thing I just built, wired together for real," not as unfamiliar
+code.
 </content>

@@ -17,8 +17,8 @@ code/
 │                  its own README, runnable script, and test file.
 └── production/    Professional track: a production-style reference
                     implementation of the same guards, wired together into
-                    one AWS Lambda-based gateway (src/, scripts/, webapp/,
-                    tests/).
+                    one real gateway you run yourself (src/, scripts/,
+                    webapp/, tests/) -- no cloud account needed.
 ```
 
 | Folder | What it is |
@@ -34,7 +34,7 @@ code/
 | `course/08-supply-chain-guard` | Catch a risky third-party import before it ships |
 | `course/09-agent-tool-guardrails` | Safely let an AI take real-world actions |
 | `course/10-capstone-mini-gateway` | Wire everything together into one gateway |
-| `production/src` | The same guards, production-style (AWS Lambda + DynamoDB) |
+| `production/src` | The same guards, production-style, real OpenAI calls |
 | `production/scripts` | Supply-chain dependency checker (CI-ready) |
 | `production/webapp` | A small local chat widget for manually testing the gateway |
 | `production/tests` | Full test suite for the production reference implementation |
@@ -61,9 +61,10 @@ pip install -r requirements.txt
 python3 -m pytest -v tests/
 ```
 
-This half of the repo models a real deployment (AWS Lambda + DynamoDB via
-`boto3`, mocked in tests with `moto`) — see the book's Part 3 for the full
-deployment walkthrough.
+The only real network call anywhere in this repo is the actual HTTPS
+request to OpenAI once you provide your own `OPENAI_API_KEY`. See
+`webapp/README.md` for the browser-based chat widget, and the book's Part 3
+for the full walkthrough.
 
 ## License
 

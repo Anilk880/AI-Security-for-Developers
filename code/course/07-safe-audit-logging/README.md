@@ -60,9 +60,9 @@ Open `mini_audit_log.py`:
   truthy-looking string.
 - `log_event(...)` — builds a plain dict with the decision's core fields,
   merges in anything from `**extra`, and returns it. (The real version also
-  `print()`s it as JSON — on AWS Lambda, anything printed is automatically
-  captured by CloudWatch Logs, so no separate logging library is needed at
-  all.)
+  `print()`s it as JSON — most process managers and log collectors capture
+  standard output automatically, so no separate logging library is needed
+  at all.)
 
 ## Run it yourself
 
@@ -108,7 +108,8 @@ for callers, not something the function itself can check.)
 
 `production/src/audit_log.py` — identical `hash_hint`/`is_shadow_mode`/`log_event`
 functions; `log_event` additionally calls `print(json.dumps(record,
-sort_keys=True))` so the record actually reaches CloudWatch Logs on AWS.
+sort_keys=True))` so the record lands in whatever process's standard
+output is watching the running gateway.
 Every guard in `production/src/handler.py` — rate limiter, prompt guard, secrets guard,
 PII redactor, cost guard — calls this same `log_event` function after making
 its decision.

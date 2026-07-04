@@ -42,10 +42,9 @@ the reset).
 Open `mini_rate_limiter.py`. There's one function, `allow_request`:
 
 - `history` is our notebook: a dictionary mapping `client_id` → list of
-  timestamps. (The real `production/src/rate_limiter.py` stores this same list of
-  timestamps in a DynamoDB table instead of a Python dict — the *idea* is
-  identical, only the storage differs, since a real deployment needs many
-  separate Lambda instances to share one notebook.)
+  timestamps. `production/src/rate_limiter.py` uses this exact same
+  in-memory dictionary approach — no database needed for a single running
+  gateway process.
 - `timestamps[:] = [t for t in timestamps if t >= cutoff]` — this is step 1:
   rewrite the list, keeping only timestamps inside the window.
 - `if len(timestamps) >= limit: return False` — step 2: are we full?
@@ -99,20 +98,18 @@ attackers alternate requests (`attacker1`, `attacker2`, `attacker1`,
 and that alternating doesn't let them collectively send more than `2 ×
 limit` requests. This mirrors a real trick: rotating between multiple fake
 identities to try to dodge a per-identity limit — which is exactly why the
-real `production/src/rate_limiter.py` *also* tracks a second, independent limit keyed
-by source IP address (see `architecture.md` §6.5) — so rotating your
-"identity" (like an API key) alone doesn't let you escape the limit
-entirely.
+real `production/src/rate_limiter.py` *also* tracks a second, independent
+limit keyed by source IP address — so rotating your "identity" (like an
+API key) alone doesn't let you escape the limit entirely.
 
 ## Where this lives in the real project
 
-`production/src/rate_limiter.py` — same sliding-window idea, but:
-- Stores timestamps in **DynamoDB** instead of a Python dict, so multiple
-  running Lambda instances share one notebook.
+`production/src/rate_limiter.py` — same sliding-window idea and same
+in-memory dict, but:
 - Tracks **two independent windows** per request: one keyed by API key, one
-  keyed by source IP (`architecture.md` §6.5) — this course's mini-project
-  only builds the single-key version; extending it to two keys is a good
-  exercise once you've finished this topic.
+  keyed by source IP — this course's mini-project only builds the
+  single-key version; extending it to two keys is a good exercise once
+  you've finished this topic.
 - Adds a **duplicate-prompt** limiter (`check_repetitive`) — a stricter,
   separate limit that only counts *identical* prompt text, to catch
   scripted scraping rather than normal varied use.

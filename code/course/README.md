@@ -16,8 +16,9 @@ thing is explained first.
 Every mini-project here is a **simplified, standalone rebuild** of a real
 file in `code/production/src/`. Once you've built and tested the small version,
 you'll understand the real, production file immediately — it does the exact
-same thing, just wired into AWS instead of running on your laptop. That
-mapping is called out at the end of every topic.
+same thing, just wired together with the other guards into one gateway
+process instead of standing alone. That mapping is called out at the end
+of every topic.
 
 ## Before you start: what problem are we even solving?
 

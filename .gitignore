@@ -1,8 +1,9 @@
 # The book manuscript is the product being sold — never push it publicly.
 manuscript/
 
-# Generated PDF build output
-build/output/
+# Internal book-building tooling (pandoc/weasyprint build script, stylesheet,
+# generated PDF) — not part of the code companion readers download.
+build/
 
 # Python
 __pycache__/
